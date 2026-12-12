@@ -755,14 +755,25 @@ bool LogConfiguration::is_fd_used(int fd) {
 }
 
 void LogConfiguration::close() {
+  ConfigurationLock cl;
+  AsyncLogWriter::flush();
+  AsyncLogWriter* aio_writer = AsyncLogWriter::instance();
+  if (aio_writer) {
+    aio_writer->stop();
+  }
   for (size_t i = 0; i < _n_outputs; i++) {
     _outputs[i]->close();
   }
 }
 
 void LogConfiguration::reopen() {
+  ConfigurationLock cl;
+  AsyncLogWriter* aio_writer = AsyncLogWriter::instance();
   for (size_t i = 0; i < _n_outputs; i++) {
     _outputs[i]->reopen();
+  }
+  if (aio_writer) {
+    aio_writer->resume();
   }
 }
 
